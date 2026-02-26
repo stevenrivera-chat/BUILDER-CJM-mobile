@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CJM Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0F0F0F;
+    --surface: #1A1A1A;
+    --surface2: #222222;
+    --border: rgba(255,255,255,0.08);
+    --accent: #6C8EBF;
+    --accent2: #8BB8A8;
+    --pain: #BF6C6C;
+    --text: rgba(255,255,255,0.85);
+    --muted: rgba(255,255,255,0.35);
+    --joy: #22C55E;
+    --neutral-emo: #F59E0B;
+    --pain-emo: #EF4444;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 100px;
+  }
+
+  /* ─── HEADER ─────────────────────────────── */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(10px);
+  }
+  .app-header-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+  .app-header-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1.5px;
+    margin-top: 1px;
+  }
+  .progress-bar {
+    height: 3px;
+    background: rgba(255,255,255,0.06);
+    position: relative;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+    transition: width 0.4s ease;
+  }
+
+  /* ─── STEPS NAV ──────────────────────────── */
+  .steps-nav {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 8px;
+  }
+  .steps-nav::-webkit-scrollbar { display: none; }
+  .step-tab {
+    flex-shrink: 0;
+    padding: 10px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    user-select: none;
+  }
+  .step-tab.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .step-tab.done { color: rgba(139,184,168,0.7); }
+  .step-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.5;
+    transition: opacity 0.2s;
+  }
+  .step-tab.done .step-dot { opacity: 1; background: var(--accent2); }
+  .step-tab.active .step-dot { opacity: 1; }
+
+  /* ─── MAIN CONTENT ───────────────────────── */
+  .main { padding: 20px 16px 0; }
+
+  .screen { display: none; }
+  .screen.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ─── SECTION LABEL ──────────────────────── */
+  .section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  /* ─── CARD ───────────────────────────────── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-title-icon { font-size: 16px; }
+
+  /* ─── FIELD ──────────────────────────────── */
+  .field { margin-bottom: 14px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .field input, .field textarea {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    padding: 12px 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .field input:focus, .field textarea:focus { border-color: var(--accent); }
+  .field input::placeholder, .field textarea::placeholder { color: rgba(255,255,255,0.2); }
+  .field textarea { resize: none; min-height: 72px; line-height: 1.5; }
+
+  /* ─── AVATAR PICKER ─────────────────────── */
+  .avatar-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+  .avatar-big {
+    width: 64px; height: 64px;
+    background: var(--surface2);
+    border: 2px solid var(--border);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 32px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: border-color 0.2s;
+  }
+  .avatar-big:active { border-color: var(--accent); transform: scale(0.95); }
+  .avatar-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    margin-bottom: 14px;
+    display: none;
+  }
+  .avatar-grid.open { display: grid; }
+  .avatar-opt {
+    font-size: 26px;
+    text-align: center;
+    padding: 4px;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.15s;
+  }
+  .avatar-opt:active { background: rgba(255,255,255,0.1); }
+
+  /* ─── TAGS ───────────────────────────────── */
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; min-height: 10px; }
+  .tag-item {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(108,142,191,0.15);
+    border: 1px solid rgba(108,142,191,0.3);
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+  }
+  .tag-x { color: var(--muted); cursor: pointer; font-size: 15px; line-height: 1; padding: 0 2px; }
+  .tag-x:active { color: #EF4444; }
+  .tag-input-row { display: flex; gap: 8px; }
+  .tag-input-row input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px dashed rgba(255,255,255,0.15);
+    border-radius: var(--radius-sm);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+  }
+  .tag-input-row input::placeholder { color: rgba(255,255,255,0.2); }
+  .add-tag-btn {
+    background: rgba(108,142,191,0.15);
+    border: 1px solid rgba(108,142,191,0.3);
+    border-radius: var(--radius-sm);
+    color: var(--accent);
+    font-size: 20px;
+    width: 44px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; flex-shrink: 0;
+  }
+  .add-tag-btn:active { background: rgba(108,142,191,0.3); }
+
+  /* ─── STAGE CARD ─────────────────────────── */
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .stage-card-header {
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .stage-card-header:active { background: rgba(255,255,255,0.03); }
+  .stage-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .stage-name-display {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 2px;
+    color: white;
+    margin-top: 2px;
+  }
+  .stage-chevron {
+    font-size: 18px;
+    color: var(--muted);
+    transition: transform 0.25s;
+  }
+  .stage-card.open .stage-chevron { transform: rotate(180deg); }
+  .stage-card-body {
+    display: none;
+    padding: 0 16px 16px;
+    border-top: 1px solid var(--border);
+  }
+  .stage-card.open .stage-card-body { display: block; }
+
+  /* ─── ROW SECTION ────────────────────────── */
+  .row-section { margin-top: 14px; }
+  .row-section-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .row-section-label span { font-size: 13px; }
+
+  /* ─── CHIPS ──────────────────────────────── */
+  .chips-wrap { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; min-height: 8px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    animation: chipIn 0.15s ease;
+  }
+  @keyframes chipIn { from { opacity:0; transform:scale(0.8); } to { opacity:1; transform:scale(1); } }
+  .chip.tp  { background: rgba(108,142,191,0.15); border: 1px solid rgba(108,142,191,0.4); color: #9BB8D4; }
+  .chip.pp  { background: rgba(191,108,108,0.12); border: 1px solid rgba(191,108,108,0.4); color: #D49B9B; }
+  .chip.opp { background: rgba(139,184,168,0.12); border: 1px solid rgba(139,184,168,0.35); color: #8BB8A8; }
+  .chip-x { color: rgba(255,255,255,0.25); cursor: pointer; font-size: 14px; line-height: 1; }
+  .chip-x:active { color: #EF4444; }
+
+  .chip-input-row { display: flex; gap: 8px; }
+  .chip-input {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: white;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 10px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chip-input:focus { border-color: var(--accent); }
+  .chip-input::placeholder { color: rgba(255,255,255,0.15); }
+  .chip-add {
+    width: 44px; height: 44px;
+    border-radius: var(--radius-sm);
+    border: 1px solid;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: all 0.15s;
+  }
+  .chip-add.tp  { background: rgba(108,142,191,0.1); border-color: rgba(108,142,191,0.3); color: var(--accent); }
+  .chip-add.pp  { background: rgba(191,108,108,0.1); border-color: rgba(191,108,108,0.3); color: #D49B9B; }
+  .chip-add.opp { background: rgba(139,184,168,0.1); border-color: rgba(139,184,168,0.3); color: var(--accent2); }
+  .chip-add:active { transform: scale(0.92); }
+
+  /* ─── ACTION ITEMS ───────────────────────── */
+  .action-list { margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .action-item {
+    display: flex; align-items: flex-start; gap: 8px;
+    font-size: 13px; color: rgba(255,255,255,0.65); line-height: 1.4;
+    animation: chipIn 0.15s ease;
+  }
+  .action-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex-shrink: 0; }
+  .action-x { color: rgba(255,255,255,0.2); cursor: pointer; font-size: 16px; margin-left: auto; padding-left: 8px; }
+  .action-x:active { color: #EF4444; }
+
+  /* ─── EMOJI PICKER ───────────────────────── */
+  .emoji-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .emo-btn {
+    width: 44px; height: 44px;
+    background: var(--surface2);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .emo-btn:active { transform: scale(0.9); }
+  .emo-btn.selected { border-color: var(--accent); background: rgba(108,142,191,0.15); }
+  .emo-label {
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    min-height: 16px;
+  }
+
+  /* ─── CURVE ──────────────────────────────── */
+  .curve-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+  .curve-card svg { width: 100%; height: 130px; display: block; }
+
+  /* ─── EXPORT SCREEN ──────────────────────── */
+  .export-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 16px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+  .export-icon { font-size: 40px; margin-bottom: 10px; }
+  .export-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .export-desc { font-size: 13px; color: var(--muted); line-height: 1.5; margin-bottom: 16px; }
+  .export-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 10px;
+    transition: all 0.2s;
+  }
+  .export-btn:last-child { margin-bottom: 0; }
+  .export-btn:active { transform: scale(0.97); }
+  .export-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-png  { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.7); border: 1px solid var(--border); }
+  .btn-pdf  { background: var(--accent); color: white; }
+  .btn-html { background: rgba(255,255,255,0.04); color: rgba(255,255,255,0.5); border: 1px solid var(--border); }
+
+  /* ─── BOTTOM NAV ─────────────────────────── */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    gap: 10px;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    padding: 13px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-prev { background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.6); border: 1px solid var(--border); }
+  .nav-next { background: var(--accent); color: white; }
+  .nav-prev:active { background: rgba(255,255,255,0.12); }
+  .nav-next:active { background: #5a7aad; }
+
+  /* ─── SPINNER ────────────────────────────── */
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── TOAST ──────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: 90px; left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(30,30,30,0.95);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.8);
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 200;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── CAPTURE ZONE ───────────────────────── */
+  #capture-zone { background: var(--bg); }
+</style>
+</head>
+<body>
+
+<!-- APP HEADER -->
+<div class="app-header">
+  <div>
+    <div class="app-header-title">CJM Builder</div>
+    <div class="app-header-sub">Customer Journey Map</div>
+  </div>
+  <div id="company-display" style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;color:rgba(255,255,255,0.3);"></div>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:14%"></div></div>
+
+<!-- STEP TABS -->
+<div class="steps-nav" id="steps-nav">
+  <div class="step-tab active" data-screen="0"><div class="step-dot"></div>Empresa</div>
+  <div class="step-tab" data-screen="1"><div class="step-dot"></div>Persona</div>
+  <div class="step-tab" data-screen="2"><div class="step-dot"></div>Etapa 1</div>
+  <div class="step-tab" data-screen="3"><div class="step-dot"></div>Etapa 2</div>
+  <div class="step-tab" data-screen="4"><div class="step-dot"></div>Etapa 3</div>
+  <div class="step-tab" data-screen="5"><div class="step-dot"></div>Etapa 4</div>
+  <div class="step-tab" data-screen="6"><div class="step-dot"></div>Etapa 5</div>
+  <div class="step-tab" data-screen="7"><div class="step-dot"></div>Curva</div>
+  <div class="step-tab" data-screen="8"><div class="step-dot"></div>Exportar</div>
+</div>
+
+<div class="main" id="capture-zone">
+
+  <!-- SCREEN 0: EMPRESA -->
+  <div class="screen active" id="screen-0">
+    <p class="section-label">// Paso 1 de 9</p>
+    <div class="card">
+      <div class="card-title"><span class="card-title-icon">🏢</span> Datos de la Empresa</div>
+      <div class="field">
+        <label>Nombre de la empresa</label>
+        <input type="text" id="company-name" placeholder="Ej: Supermaxi, KFC, Mi Negocio..." autocomplete="off" oninput="updateCompanyDisplay()" />
+      </div>
+      <div class="field">
+        <label>Industria / Sector</label>
+        <input type="text" id="company-sector" placeholder="Ej: Retail, Restaurante, Tecnología..." autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Canal principal analizado</label>
+        <input type="text" id="company-channel" placeholder="Ej: App móvil, tienda física, web..." autocomplete="off" />
+      </div>
+    </div>
+    <div class="card" style="border-left: 3px solid var(--accent);">
+      <div style="font-size:13px;color:var(--muted);line-height:1.6;">
+        💡 <strong style="color:rgba(255,255,255,0.7);">¿Qué es un CJM?</strong><br>
+        Un Customer Journey Map visualiza la experiencia completa de tu cliente: qué hace, cómo se siente y dónde hay oportunidades de mejorar.
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN 1: PERSONA -->
+  <div class="screen" id="screen-1">
+    <p class="section-label">// Paso 2 de 9 — Persona</p>
+    <div class="card">
+      <div class="card-title"><span class="card-title-icon">👤</span> Define tu Persona</div>
+      <div class="avatar-row">
+        <div class="avatar-big" id="pe-avatar" onclick="toggleAvatarGrid()">🙂</div>
+        <div style="font-size:12px;color:var(--muted);line-height:1.5;">Toca el avatar<br>para cambiarlo</div>
+      </div>
+      <div class="avatar-grid" id="avatar-grid">
+        <div class="avatar-opt" onclick="setAvatar('👨')">👨</div>
+        <div class="avatar-opt" onclick="setAvatar('👩')">👩</div>
+        <div class="avatar-opt" onclick="setAvatar('🧑')">🧑</div>
+        <div class="avatar-opt" onclick="setAvatar('👴')">👴</div>
+        <div class="avatar-opt" onclick="setAvatar('👵')">👵</div>
+        <div class="avatar-opt" onclick="setAvatar('🧒')">🧒</div>
+        <div class="avatar-opt" onclick="setAvatar('👨‍💼')">👨‍💼</div>
+        <div class="avatar-opt" onclick="setAvatar('👩‍💼')">👩‍💼</div>
+        <div class="avatar-opt" onclick="setAvatar('👨‍🎓')">👨‍🎓</div>
+        <div class="avatar-opt" onclick="setAvatar('👩‍🎓')">👩‍🎓</div>
+        <div class="avatar-opt" onclick="setAvatar('👨‍🔧')">👨‍🔧</div>
+        <div class="avatar-opt" onclick="setAvatar('👩‍🔧')">👩‍🔧</div>
+      </div>
+      <div class="field">
+        <label>Nombre</label>
+        <input type="text" id="pe-name" placeholder="Ej: María García" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Edad</label>
+        <input type="text" id="pe-age" placeholder="Ej: 28 años" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label>Contexto del viaje</label>
+        <textarea id="pe-context" placeholder="Ej: Quiere comprar por primera vez desde la app un viernes por la noche..."></textarea>
+      </div>
+      <div class="field">
+        <label>Características (tags)</label>
+        <div class="tags-wrap" id="pe-tags-wrap"></div>
+        <div class="tag-input-row">
+          <input type="text" id="pe-tag-input" placeholder="Ej: 📱 Usa smartphone" onkeydown="addPersonaTagOnEnter(event)" />
+          <div class="add-tag-btn" onclick="addPersonaTag()">+</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENS 2-6: ETAPAS 1-5 -->
+  <div class="screen" id="screen-2">
+    <p class="section-label">// Paso 3 de 9 — Etapa 1</p>
+    <div id="stage-form-1"></div>
+  </div>
+  <div class="screen" id="screen-3">
+    <p class="section-label">// Paso 4 de 9 — Etapa 2</p>
+    <div id="stage-form-2"></div>
+  </div>
+  <div class="screen" id="screen-4">
+    <p class="section-label">// Paso 5 de 9 — Etapa 3</p>
+    <div id="stage-form-3"></div>
+  </div>
+  <div class="screen" id="screen-5">
+    <p class="section-label">// Paso 6 de 9 — Etapa 4</p>
+    <div id="stage-form-4"></div>
+  </div>
+  <div class="screen" id="screen-6">
+    <p class="section-label">// Paso 7 de 9 — Etapa 5</p>
+    <div id="stage-form-5"></div>
+  </div>
+
+  <!-- SCREEN 7: CURVA -->
+  <div class="screen" id="screen-7">
+    <p class="section-label">// Paso 8 de 9 — Curva de Emoción</p>
+    <div class="curve-card">
+      <div class="section-label" style="margin-bottom:8px;">// Resumen visual</div>
+      <svg id="mobile-curve-svg" viewBox="0 0 340 120">
+        <line x1="0" y1="20" x2="340" y2="20" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+        <line x1="0" y1="60" x2="340" y2="60" stroke="rgba(255,255,255,0.07)" stroke-dasharray="4,3" stroke-width="1"/>
+        <line x1="0" y1="98" x2="340" y2="98" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>
+        <text x="4" y="17" fill="rgba(255,255,255,0.25)" font-size="8" font-family="monospace">+ POSITIVO</text>
+        <text x="4" y="57" fill="rgba(255,255,255,0.25)" font-size="8" font-family="monospace">NEUTRO</text>
+        <text x="4" y="108" fill="rgba(255,255,255,0.25)" font-size="8" font-family="monospace">- NEGATIVO</text>
+        <line x1="68" y1="8" x2="68" y2="112" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="136" y1="8" x2="136" y2="112" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="204" y1="8" x2="204" y2="112" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <line x1="272" y1="8" x2="272" y2="112" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
+        <text id="mc-l1" x="34" y="118" fill="rgba(255,255,255,0.2)" font-size="7" font-family="monospace" text-anchor="middle">E1</text>
+        <text id="mc-l2" x="102" y="118" fill="rgba(255,255,255,0.2)" font-size="7" font-family="monospace" text-anchor="middle">E2</text>
+        <text id="mc-l3" x="170" y="118" fill="rgba(255,255,255,0.2)" font-size="7" font-family="monospace" text-anchor="middle">E3</text>
+        <text id="mc-l4" x="238" y="118" fill="rgba(255,255,255,0.2)" font-size="7" font-family="monospace" text-anchor="middle">E4</text>
+        <text id="mc-l5" x="306" y="118" fill="rgba(255,255,255,0.2)" font-size="7" font-family="monospace" text-anchor="middle">E5</text>
+        <path id="mc-fill" d="M 34,60 L 102,60 L 170,60 L 238,60 L 306,60 L 306,105 L 34,105 Z" fill="rgba(255,255,255,0.02)"/>
+        <path id="mc-path" d="M 34,60 L 102,60 L 170,60 L 238,60 L 306,60" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="2" stroke-dasharray="5,4"/>
+        <circle id="mc-d1" cx="34"  cy="60" r="5" fill="rgba(255,255,255,0.15)"/>
+        <circle id="mc-d2" cx="102" cy="60" r="5" fill="rgba(255,255,255,0.15)"/>
+        <circle id="mc-d3" cx="170" cy="60" r="5" fill="rgba(255,255,255,0.15)"/>
+        <circle id="mc-d4" cx="238" cy="60" r="5" fill="rgba(255,255,255,0.15)"/>
+        <circle id="mc-d5" cx="306" cy="60" r="5" fill="rgba(255,255,255,0.15)"/>
+        <text id="mc-e1" x="34"  y="50" text-anchor="middle" font-size="14">　</text>
+        <text id="mc-e2" x="102" y="50" text-anchor="middle" font-size="14">　</text>
+        <text id="mc-e3" x="170" y="50" text-anchor="middle" font-size="14">　</text>
+        <text id="mc-e4" x="238" y="50" text-anchor="middle" font-size="14">　</text>
+        <text id="mc-e5" x="306" y="50" text-anchor="middle" font-size="14">　</text>
+      </svg>
+    </div>
+    <!-- Summary cards per stage -->
+    <div id="summary-cards"></div>
+  </div>
+
+  <!-- SCREEN 8: EXPORT -->
+  <div class="screen" id="screen-8">
+    <p class="section-label">// Paso 9 de 9 — Exportar</p>
+    <div class="export-card">
+      <div class="export-icon">📄</div>
+      <div class="export-title">PDF</div>
+      <div class="export-desc">Ideal para presentar o imprimir. Captura todo el mapa como imagen en un archivo PDF.</div>
+      <button class="export-btn btn-pdf" id="exp-pdf">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        Descargar PDF
+      </button>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">🖼️</div>
+      <div class="export-title">Imagen PNG</div>
+      <div class="export-desc">Descarga una imagen de alta resolución para compartir en WhatsApp, email o redes.</div>
+      <button class="export-btn btn-png" id="exp-png">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        Descargar PNG
+      </button>
+    </div>
+    <div class="export-card">
+      <div class="export-icon">💾</div>
+      <div class="export-title">HTML</div>
+      <div class="export-desc">Descarga el archivo editable para abrirlo en el navegador y seguir modificando.</div>
+      <button class="export-btn btn-html" id="exp-html">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Descargar HTML
+      </button>
+    </div>
+  </div>
+
+</div><!-- /capture-zone -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn nav-prev" id="btn-prev" onclick="navigate(-1)">← Atrás</button>
+  <button class="nav-btn nav-next" id="btn-next" onclick="navigate(1)">Siguiente →</button>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ─── STATE ───────────────────────────────────────
+  let currentScreen = 0;
+  const totalScreens = 9;
+
+  const chipData = {
+    tp:  {1:[],2:[],3:[],4:[],5:[]},
+    pp:  {1:[],2:[],3:[],4:[],5:[]},
+    opp: {1:[],2:[],3:[],4:[],5:[]},
+  };
+  const actionData = {1:[],2:[],3:[],4:[],5:[]};
+  const emoState = {1:null,2:null,3:null,4:null,5:null};
+  const emoTypeState = {1:null,2:null,3:null,4:null,5:null};
+  const personaTags = [];
+
+  const emoYMap  = {'😄':18,'😊':28,'😐':60,'😟':88,'😤':95,'😡':100};
+  const dotColor = {joy:'#6C8EBF', neutral:'#8BB8A8', pain:'#BF6C6C'};
+  const emoLabel = {'😄':'Muy feliz','😊':'Contento/a','😐':'Neutral','😟':'Preocupado/a','😤':'Frustrado/a','😡':'Enojado/a'};
+
+  // ─── NAVIGATION ─────────────────────────────────
+  function navigate(dir) {
+    const next = currentScreen + dir;
+    if (next < 0 || next >= totalScreens) return;
+    goToScreen(next);
+  }
+
+  function goToScreen(n) {
+    document.getElementById('screen-' + currentScreen).classList.remove('active');
+    document.querySelectorAll('.step-tab')[currentScreen].classList.remove('active');
+    if (currentScreen > 0) document.querySelectorAll('.step-tab')[currentScreen].classList.add('done');
+    currentScreen = n;
+    document.getElementById('screen-' + currentScreen).classList.add('active');
+    document.querySelectorAll('.step-tab').forEach((t, i) => {
+      t.classList.toggle('active', i === currentScreen);
+    });
+    // Scroll tab into view
+    document.querySelectorAll('.step-tab')[currentScreen].scrollIntoView({behavior:'smooth', inline:'center', block:'nearest'});
+    // Update progress
+    document.getElementById('progress').style.width = ((currentScreen+1)/totalScreens*100) + '%';
+    // Update nav buttons
+    document.getElementById('btn-prev').style.display = currentScreen === 0 ? 'none' : '';
+    document.getElementById('btn-next').textContent = currentScreen === totalScreens-1 ? '✓ Listo' : 'Siguiente →';
+    // Update curve if on curve screen
+    if (currentScreen === 7) { updateCurveLabels(); drawMobileCurve(); buildSummaryCards(); }
+    // Scroll to top
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  }
+
+  // Step tab clicks
+  document.querySelectorAll('.step-tab').forEach((tab, i) => {
+    tab.addEventListener('click', () => goToScreen(i));
+  });
+
+  // ─── COMPANY ────────────────────────────────────
+  function updateCompanyDisplay() {
+    const v = document.getElementById('company-name').value.trim();
+    document.getElementById('company-display').textContent = v ? v.toUpperCase() : '';
+  }
+
+  // ─── PERSONA AVATAR ─────────────────────────────
+  function toggleAvatarGrid() {
+    document.getElementById('avatar-grid').classList.toggle('open');
+  }
+  function setAvatar(e) {
+    document.getElementById('pe-avatar').textContent = e;
+    document.getElementById('avatar-grid').classList.remove('open');
+  }
+
+  // ─── PERSONA TAGS ────────────────────────────────
+  function addPersonaTagOnEnter(e) {
+    if (e.key === 'Enter') { e.preventDefault(); addPersonaTag(); }
+  }
+  function addPersonaTag() {
+    const inp = document.getElementById('pe-tag-input');
+    const v = inp.value.trim();
+    if (!v || personaTags.length >= 8) return;
+    personaTags.push(v); inp.value = '';
+    renderPersonaTags();
+  }
+  function removePersonaTag(i) {
+    personaTags.splice(i,1); renderPersonaTags();
+  }
+  function renderPersonaTags() {
+    document.getElementById('pe-tags-wrap').innerHTML = personaTags.map((t,i) =>
+      `<span class="tag-item">${t}<span class="tag-x" onclick="removePersonaTag(${i})">×</span></span>`
+    ).join('');
+  }
+
+  // ─── STAGE FORMS ─────────────────────────────────
+  function buildStageForm(stage) {
+    const container = document.getElementById(`stage-form-${stage}`);
+    container.innerHTML = `
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">🏷️</span> Nombre de la etapa</div>
+        <div class="field" style="margin:0;">
+          <input type="text" id="stage-name-${stage}" placeholder="Ej: Descubrir, Considerar, Comprar..." autocomplete="off" oninput="updateStageTab(${stage})" />
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">📍</span> Touchpoints</div>
+        <div class="row-section-label" style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;">¿Dónde interactúa el cliente con la marca?</div>
+        <div class="chips-wrap" id="tp-wrap-${stage}"></div>
+        <div class="chip-input-row">
+          <input class="chip-input" id="tp-input-${stage}" placeholder="Ej: App, Instagram, tienda..." />
+          <div class="chip-add tp" onclick="addChip('tp',${stage})">+</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">🚶</span> Acciones del cliente</div>
+        <div class="action-list" id="ac-list-${stage}"></div>
+        <div class="chip-input-row">
+          <input class="chip-input" id="ac-input-${stage}" placeholder="¿Qué hace el cliente en esta etapa?" />
+          <div class="chip-add tp" onclick="addAction(${stage})">+</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">😊</span> Emoción del cliente</div>
+        <div class="emoji-row" id="emo-row-${stage}">
+          <div class="emo-btn" onclick="selectEmoji(${stage},'😄','joy')">😄</div>
+          <div class="emo-btn" onclick="selectEmoji(${stage},'😊','joy')">😊</div>
+          <div class="emo-btn" onclick="selectEmoji(${stage},'😐','neutral')">😐</div>
+          <div class="emo-btn" onclick="selectEmoji(${stage},'😟','pain')">😟</div>
+          <div class="emo-btn" onclick="selectEmoji(${stage},'😤','pain')">😤</div>
+          <div class="emo-btn" onclick="selectEmoji(${stage},'😡','pain')">😡</div>
+        </div>
+        <div class="emo-label" id="emo-label-${stage}">Selecciona cómo se siente</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">😤</span> Pain Points</div>
+        <div class="chips-wrap" id="pp-wrap-${stage}"></div>
+        <div class="chip-input-row">
+          <input class="chip-input" id="pp-input-${stage}" placeholder="¿Qué le frustra o dificulta?" />
+          <div class="chip-add pp" onclick="addChip('pp',${stage})">+</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span class="card-title-icon">💡</span> Oportunidades</div>
+        <div class="chips-wrap" id="opp-wrap-${stage}"></div>
+        <div class="chip-input-row">
+          <input class="chip-input" id="opp-input-${stage}" placeholder="¿Cómo mejorar esta etapa?" />
+          <div class="chip-add opp" onclick="addChip('opp',${stage})">+</div>
+        </div>
+      </div>
+    `;
+
+    // Wire Enter keys
+    ['tp','pp','opp','ac'].forEach(type => {
+      const inp = document.getElementById(`${type}-input-${stage}`);
+      if (inp) inp.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); type === 'ac' ? addAction(stage) : addChip(type, stage); }
+      });
+    });
+  }
+
+  function updateStageTab(stage) {
+    const v = document.getElementById(`stage-name-${stage}`)?.value.trim();
+    const tab = document.querySelectorAll('.step-tab')[stage + 1];
+    if (tab && v) tab.textContent = v.substring(0,8);
+    else if (tab) tab.innerHTML = `<div class="step-dot"></div>Etapa ${stage}`;
+  }
+
+  // ─── CHIPS ──────────────────────────────────────
+  function addChip(type, stage) {
+    const inp = document.getElementById(`${type}-input-${stage}`);
+    const v = inp.value.trim(); if (!v) return;
+    chipData[type][stage].push(v); inp.value = '';
+    renderChips(type, stage);
+  }
+  function removeChip(type, stage, idx) {
+    chipData[type][stage].splice(idx,1); renderChips(type, stage);
+  }
+  function renderChips(type, stage) {
+    const wrap = document.getElementById(`${type}-wrap-${stage}`);
+    if (!wrap) return;
+    wrap.innerHTML = chipData[type][stage].map((t,i) =>
+      `<span class="chip ${type}">${t}<span class="chip-x" onclick="removeChip('${type}',${stage},${i})">×</span></span>`
+    ).join('');
+  }
+
+  // ─── ACTIONS ────────────────────────────────────
+  function addAction(stage) {
+    const inp = document.getElementById(`ac-input-${stage}`);
+    const v = inp.value.trim(); if (!v) return;
+    actionData[stage].push(v); inp.value = '';
+    renderActions(stage);
+  }
+  function removeAction(stage, idx) {
+    actionData[stage].splice(idx,1); renderActions(stage);
+  }
+  function renderActions(stage) {
+    const list = document.getElementById(`ac-list-${stage}`);
+    if (!list) return;
+    list.innerHTML = actionData[stage].map((t,i) =>
+      `<div class="action-item"><div class="action-dot"></div><div style="flex:1;">${t}</div><span class="action-x" onclick="removeAction(${stage},${i})">×</span></div>`
+    ).join('');
+  }
+
+  // ─── EMOJI ──────────────────────────────────────
+  function selectEmoji(stage, emoji, type) {
+    emoState[stage] = emoji; emoTypeState[stage] = type;
+    document.querySelectorAll(`#emo-row-${stage} .emo-btn`).forEach(b =>
+      b.classList.toggle('selected', b.textContent.trim() === emoji)
+    );
+    const lbl = document.getElementById(`emo-label-${stage}`);
+    if (lbl) lbl.textContent = emoLabel[emoji] || '';
+    if (currentScreen === 7) drawMobileCurve();
+  }
+
+  // ─── CURVE ──────────────────────────────────────
+  const mxs = [34,102,170,238,306];
+
+  function updateCurveLabels() {
+    for (let s=1;s<=5;s++) {
+      const v = document.getElementById(`stage-name-${s}`)?.value.trim();
+      const lbl = document.getElementById(`mc-l${s}`);
+      if (lbl) lbl.textContent = v ? v.substring(0,4).toUpperCase() : `E${s}`;
+    }
+  }
+
+  function drawMobileCurve() {
+    const ys = mxs.map((_,i) => { const e = emoState[i+1]; return e ? emoYMap[e] : null; });
+    const any = ys.some(y => y !== null);
+    const dys = ys.map(y => y !== null ? y : 60);
+
+    mxs.forEach((x,i) => {
+      const s = i+1;
+      const d = document.getElementById(`mc-d${s}`);
+      const e = document.getElementById(`mc-e${s}`);
+      const color = emoTypeState[s] ? dotColor[emoTypeState[s]] : 'rgba(255,255,255,0.15)';
+      d.setAttribute('cy', dys[i]); d.setAttribute('fill', color); d.setAttribute('r', emoState[s]?'6':'4');
+      e.textContent = emoState[s]||''; e.setAttribute('y', dys[i]-10);
+    });
+
+    function catmull(pts) {
+      let d = `M ${pts[0][0]},${pts[0][1]}`;
+      for (let i=0;i<pts.length-1;i++) {
+        const p0=pts[Math.max(0,i-1)],p1=pts[i],p2=pts[i+1],p3=pts[Math.min(pts.length-1,i+2)];
+        d+=` C ${p1[0]+(p2[0]-p0[0])/6},${p1[1]+(p2[1]-p0[1])/6} ${p2[0]-(p3[0]-p1[0])/6},${p2[1]-(p3[1]-p1[1])/6} ${p2[0]},${p2[1]}`;
+      } return d;
+    }
+
+    const pts = mxs.map((x,i) => [x,dys[i]]);
+    const line = catmull(pts);
+    const fill = line + ` L ${mxs[4]},110 L ${mxs[0]},110 Z`;
+    const p = document.getElementById('mc-path'), f = document.getElementById('mc-fill');
+
+    if (any) {
+      p.setAttribute('d', line); p.setAttribute('stroke','#6C8EBF');
+      p.setAttribute('stroke-dasharray','none'); p.setAttribute('stroke-width','2');
+      f.setAttribute('d', fill); f.setAttribute('fill','rgba(108,142,191,0.07)');
+    } else {
+      p.setAttribute('d',`M 34,60 L 102,60 L 170,60 L 238,60 L 306,60`);
+      p.setAttribute('stroke','rgba(255,255,255,0.1)'); p.setAttribute('stroke-dasharray','5,4');
+      f.setAttribute('fill','rgba(255,255,255,0.02)');
+    }
+  }
+
+  // ─── SUMMARY CARDS ──────────────────────────────
+  function buildSummaryCards() {
+    const container = document.getElementById('summary-cards');
+    container.innerHTML = [1,2,3,4,5].map(s => {
+      const name = document.getElementById(`stage-name-${s}`)?.value.trim() || `Etapa ${s}`;
+      const emo = emoState[s] || '—';
+      const eLabel = emoLabel[emo] || '';
+      const tps = chipData.tp[s].slice(0,3).map(t=>`<span class="chip tp" style="font-size:11px;">${t}</span>`).join('');
+      const opps = chipData.opp[s].slice(0,2).map(t=>`<span class="chip opp" style="font-size:11px;"→ ${t}</span>`).join('');
+      const eColor = emoTypeState[s] ? dotColor[emoTypeState[s]] : 'rgba(255,255,255,0.3)';
+      return `
+        <div class="card" style="border-left:3px solid ${eColor};">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+            <div>
+              <div style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted);letter-spacing:1.5px;">ETAPA ${s}</div>
+              <div style="font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;">${name}</div>
+            </div>
+            <div style="text-align:center;">
+              <div style="font-size:28px;">${emo}</div>
+              <div style="font-size:10px;color:${eColor};font-family:'DM Mono',monospace;">${eLabel}</div>
+            </div>
+          </div>
+          ${tps ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px;">${tps}</div>` : ''}
+          ${opps ? `<div style="display:flex;flex-wrap:wrap;gap:4px;">${opps}</div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  // ─── EXPORT ─────────────────────────────────────
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  function setExporting(on, btnId) {
+    ['exp-pdf','exp-png','exp-html'].forEach(id => {
+      document.getElementById(id).disabled = on;
+    });
+    const btn = document.getElementById(btnId);
+    if (on) btn.innerHTML = `<div class="spinner"></div> Generando...`;
+  }
+
+  function restoreBtn(id, icon, label) {
+    document.getElementById(id).innerHTML = `${icon} ${label}`;
+    ['exp-pdf','exp-png','exp-html'].forEach(id => document.getElementById(id).disabled = false);
+  }
+
+  async function captureForExport() {
+    // Build a full desktop-style capture from data
+    const company = document.getElementById('company-name').value.trim() || 'Mi Empresa';
+    const sector = document.getElementById('company-sector').value.trim();
+    const avatar = document.getElementById('pe-avatar').textContent.trim();
+    const peName = document.getElementById('pe-name').value.trim() || '—';
+    const peAge = document.getElementById('pe-age').value.trim();
+    const peContext = document.getElementById('pe-context').value.trim();
+    const peTags = personaTags.map(t=>`<span style="background:rgba(108,142,191,0.15);border:1px solid rgba(108,142,191,0.3);border-radius:20px;padding:3px 10px;font-size:12px;color:rgba(255,255,255,0.7);margin:2px;">${t}</span>`).join('');
+
+    const stages = [1,2,3,4,5].map(i => document.getElementById(`stage-name-${i}`)?.value.trim() || `Etapa ${i}`);
+    const eColors = {joy:'#6C8EBF',neutral:'#8BB8A8',pain:'#BF6C6C'};
+    const chipSTP  = `display:inline-flex;align-items:center;background:rgba(108,142,191,0.15);border:1px solid rgba(108,142,191,0.4);color:#9BB8D4;padding:3px 8px;border-radius:4px;font-size:11px;font-family:monospace;margin:2px;`;
+    const chipSPP  = `display:inline-flex;align-items:center;background:rgba(191,108,108,0.12);border:1px solid rgba(191,108,108,0.4);color:#D49B9B;padding:3px 8px;border-radius:4px;font-size:11px;font-family:monospace;margin:2px;`;
+    const chipSOPP = `display:inline-flex;align-items:center;background:rgba(139,184,168,0.12);border:1px solid rgba(139,184,168,0.35);color:#8BB8A8;padding:3px 8px;border-radius:4px;font-size:11px;font-family:monospace;margin:2px;`;
+
+    const rChips = (type, s, st) => chipData[type][s].length
+      ? chipData[type][s].map(t=>`<span style="${st}">${t}</span>`).join('')
+      : '<span style="color:rgba(255,255,255,0.15);font-size:11px;">—</span>';
+    const rActions = s => actionData[s].length
+      ? actionData[s].map(t=>`<div style="display:flex;align-items:flex-start;gap:5px;font-size:12px;color:rgba(255,255,255,0.65);margin-bottom:4px;"><div style="width:5px;height:5px;border-radius:50%;background:#6C8EBF;margin-top:4px;flex-shrink:0;"></div>${t}</div>`).join('')
+      : '—';
+    const rEmo = s => { const e=emoState[s],t=emoTypeState[s],c=t?eColors[t]:'rgba(255,255,255,0.4)';
+      return e ? `<div style="text-align:center"><div style="font-size:22px">${e}</div><div style="font-size:10px;color:${c}">${emoLabel[e]||''}</div></div>` : '—'; };
+
+    const cs = `border:1px solid rgba(255,255,255,0.08);padding:10px;background:#181818;vertical-align:top;width:20%;`;
+    const ls = `border:1px solid rgba(255,255,255,0.06);padding:8px;background:#141414;font-family:monospace;font-size:9px;color:rgba(255,255,255,0.35);letter-spacing:1px;text-transform:uppercase;white-space:nowrap;`;
+    const hs = `border:1px solid rgba(255,255,255,0.08);border-bottom:3px solid #6C8EBF;padding:10px;background:#1E1E1E;text-align:center;font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:2px;color:white;`;
+    const svgContent = document.getElementById('mobile-curve-svg').outerHTML;
+
+    const html = `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;600&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>*{margin:0;padding:0;box-sizing:border-box;}body{background:#141414;color:#fff;font-family:'DM Sans',sans-serif;padding:32px;}</style>
+</head><body>
+<div style="background:#1A1A1A;border-bottom:3px solid #6C8EBF;padding:20px 28px;display:flex;align-items:center;gap:16px;border-radius:10px 10px 0 0;">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:36px;letter-spacing:3px;color:#6C8EBF;">${company}</div>
+  <div style="border-left:2px solid rgba(255,255,255,0.15);padding-left:16px;">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;letter-spacing:3px;">Customer Journey Map</div>
+    ${sector?`<div style="font-size:11px;color:rgba(255,255,255,0.45);margin-top:2px;font-family:monospace;">${sector}</div>`:''}
+  </div>
+</div>
+<div style="background:#1E1E1E;border:1px solid rgba(255,255,255,0.08);border-top:none;padding:16px 28px;display:flex;align-items:center;gap:16px;margin-bottom:20px;border-radius:0 0 10px 10px;flex-wrap:wrap;">
+  <div style="font-family:monospace;font-size:10px;color:#6C8EBF;letter-spacing:2px;">// PERSONA</div>
+  <div style="width:44px;height:44px;background:#2A2A2A;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">${avatar}</div>
+  <div><div style="font-size:16px;font-weight:600;">${peName}${peAge?' · '+peAge:''}</div>${peContext?`<div style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:2px;">${peContext}</div>`:''}</div>
+  ${peTags?`<div style="margin-left:auto;display:flex;flex-wrap:wrap;gap:5px;">${peTags}</div>`:''}
+</div>
+<div style="overflow-x:auto;margin-bottom:24px;">
+  <table style="width:100%;border-collapse:collapse;min-width:700px;">
+    <thead><tr><td style="${ls}"></td>${stages.map(s=>`<td style="${hs}">${s.toUpperCase()}</td>`).join('')}</tr></thead>
+    <tbody>
+      <tr><td style="${ls}">Touchpoints</td>${[1,2,3,4,5].map(s=>`<td style="${cs}">${rChips('tp',s,chipSTP)}</td>`).join('')}</tr>
+      <tr><td style="${ls}">Acciones</td>${[1,2,3,4,5].map(s=>`<td style="${cs}">${rActions(s)}</td>`).join('')}</tr>
+      <tr><td style="${ls}">Emoción</td>${[1,2,3,4,5].map(s=>`<td style="${cs}">${rEmo(s)}</td>`).join('')}</tr>
+      <tr><td style="${ls}">Pain Points</td>${[1,2,3,4,5].map(s=>`<td style="${cs}">${rChips('pp',s,chipSPP)}</td>`).join('')}</tr>
+      <tr><td style="${ls}">Oportunidades</td>${[1,2,3,4,5].map(s=>`<td style="${cs}">${rChips('opp',s,chipSOPP)}</td>`).join('')}</tr>
+    </tbody>
+  </table>
+</div>
+<div style="background:#1A1A1A;border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:16px;overflow-x:auto;">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:3px;color:rgba(255,255,255,0.3);margin-bottom:10px;">// CURVA DE EMOCIÓN</div>
+  ${svgContent.replace('id="mobile-curve-svg"','style="width:100%;height:130px;"')}
+</div>
+</body></html>`;
+    return html;
+  }
+
+  document.getElementById('exp-html').addEventListener('click', async () => {
+    setExporting(true,'exp-html');
+    const html = await captureForExport();
+    const company = document.getElementById('company-name').value.trim() || 'CJM';
+    const blob = new Blob([html],{type:'text/html'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download=`CJM-${company.replace(/\s+/g,'-')}.html`; a.click();
+    URL.revokeObjectURL(url);
+    restoreBtn('exp-html','💾','Descargar HTML');
+    showToast('✓ HTML descargado');
+  });
+
+  document.getElementById('exp-png').addEventListener('click', async () => {
+    setExporting(true,'exp-png');
+    showToast('Generando imagen...');
+    try {
+      const html = await captureForExport();
+      // render in hidden iframe then capture
+      const iframe = document.createElement('iframe');
+      iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1200px;height:800px;opacity:0;';
+      document.body.appendChild(iframe);
+      iframe.contentDocument.open();
+      iframe.contentDocument.write(html);
+      iframe.contentDocument.close();
+      await new Promise(r => setTimeout(r, 1200));
+      const canvas = await html2canvas(iframe.contentDocument.body, {backgroundColor:'#141414',scale:1.5,useCORS:true,logging:false});
+      document.body.removeChild(iframe);
+      const company = document.getElementById('company-name').value.trim() || 'CJM';
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `CJM-${company.replace(/\s+/g,'-')}.png`; a.click();
+      showToast('✓ PNG descargado');
+    } catch(e) { showToast('Error: '+e.message); }
+    restoreBtn('exp-png','🖼️','Descargar PNG');
+  });
+
+  document.getElementById('exp-pdf').addEventListener('click', async () => {
+    setExporting(true,'exp-pdf');
+    showToast('Generando PDF...');
+    try {
+      const html = await captureForExport();
+      const iframe = document.createElement('iframe');
+      iframe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1200px;height:800px;opacity:0;';
+      document.body.appendChild(iframe);
+      iframe.contentDocument.open();
+      iframe.contentDocument.write(html);
+      iframe.contentDocument.close();
+      await new Promise(r => setTimeout(r, 1200));
+      const canvas = await html2canvas(iframe.contentDocument.body, {backgroundColor:'#141414',scale:1.5,useCORS:true,logging:false});
+      document.body.removeChild(iframe);
+      const company = document.getElementById('company-name').value.trim() || 'CJM';
+      const {jsPDF} = window.jspdf;
+      const ratio = canvas.height/canvas.width;
+      const pdf = new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+      const W=pdf.internal.pageSize.getWidth(), H=pdf.internal.pageSize.getHeight();
+      let iw=W-10, ih=iw*ratio;
+      if(ih>H-10){ih=H-10;iw=ih/ratio;}
+      pdf.addImage(canvas.toDataURL('image/png'),'PNG',(W-iw)/2,(H-ih)/2,iw,ih);
+      pdf.save(`CJM-${company.replace(/\s+/g,'-')}.pdf`);
+      showToast('✓ PDF descargado');
+    } catch(e) { showToast('Error: '+e.message); }
+    restoreBtn('exp-pdf','📄','Descargar PDF');
+  });
+
+  // ─── INIT ────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', () => {
+    [1,2,3,4,5].forEach(s => buildStageForm(s));
+    document.getElementById('btn-prev').style.display = 'none';
+    goToScreen(0);
+  });
+</script>
+</body>
+</html>
